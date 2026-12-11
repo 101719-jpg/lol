@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft: Crafteo de Ballesta y Combate</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+    :root {
+      --mc-bg: #110b1a;
+      --mc-panel-bg: #c6c6c6;
+      --mc-border-light: #ffffff;
+      --mc-border-shadow: #555555;
+      --mc-yellow: #ffff55;
+      --mc-red: #ff5555;
+      --mc-green: #55ff55;
+      --gold: #ffaa00;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Press Start 2P', monospace;
+      image-rendering: pixelated;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--mc-bg);
+      background-image: radial-gradient(circle at 50% 30%, #2c123d 0%, #0c0714 80%);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      text-align: center;
+      color: var(--mc-yellow);
+      text-shadow: 2px 2px 0px #3f3f00, -2px -2px 0px #000;
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+
+    .main-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 680px;
+      width: 100%;
+    }
+
+    /* SISTEMA DE PASOS NAVEGABLES */
+    .step-card {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+      animation: fadeIn 0.3s ease forwards;
+    }
+
+    .step-card.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* PASO 1: MESA DE CRAFTEO 3D EN SVG */
+    .block-card {
+      background: rgba(25, 18, 38, 0.95);
+      border: 4px solid #373737;
+      border-radius: 10px;
+      padding: 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      text-align: center;
+    }
+
+    .block-preview-svg {
+      width: 200px;
+      height: 200px;
+      margin: 1rem 0;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+      filter: drop-shadow(0 10px 8px rgba(0,0,0,0.7));
+    }
+
+    .block-preview-svg:hover {
+      transform: scale(1.08) rotate(3deg);
+    }
+
+    /* PASO 2: MENÚ DE FABRICACIÓN */
+    .crafting-menu-card {
+      background: var(--mc-panel-bg);
+      border: 4px solid #000;
+      box-shadow: inset -4px -4px 0px var(--mc-border-shadow),
+                  inset 4px 4px 0px var(--mc-border-light),
+                  0 12px 35px rgba(0,0,0,0.9);
+      padding: 1.5rem;
+      color: #212121;
+    }
+
+    .fabricacion-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .fabricacion-title {
+      font-size: 1rem;
+      color: #3f3f3f;
+      text-shadow: 1px 1px 0px #ffffff;
+    }
+
+    /* LISTA DE MATERIALES NECESARIOS */
+    .materials-panel {
+      width: 100%;
+      background: #737373;
+      border: 3px solid #373737;
+      box-shadow: inset 2px 2px 0px #8b8b8b, inset -2px -2px 0px #555;
+      padding: 0.8rem;
+      margin-bottom: 1rem;
+    }
+
+    .materials-title {
+      font-size: 0.6rem;
+      color: #ffffff;
+      text-shadow: 1px 1px 0px #000;
+      margin-bottom: 0.6rem;
+    }
+
+    .materials-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+    }
+
+    .material-item {
+      background: #8b8b8b;
+      border: 2px solid #373737;
+      box-shadow: inset 2px 2px 0px #373737, inset -2px -2px 0px #ffffff;
+      display: flex;
+      align-items: center;
+      padding: 0.3rem 0.5rem;
+      gap: 8px;
+    }
+
+    .material-item span {
+      font-size: 0.52rem;
+      color: #000;
+      line-height: 1.2;
+    }
+
+    .gui-box {
+      width: 100%;
+      background: #8b8b8b;
+      border: 3px solid #373737;
+      box-shadow: inset 3px 3px 0px #373737, inset -3px -3px 0px #ffffff;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .recipe-grid-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .grid-3x3 {
+      display: grid;
+      grid-template-columns: repeat(3, 50px);
+      grid-template-rows: repeat(3, 50px);
+      gap: 4px;
+    }
+
+    .slot {
+      width: 50px;
+      height: 50px;
+      background: #8b8b8b;
+      border: 3px solid #373737;
+      box-shadow: inset 3px 3px 0px #373737, inset -3px -3px 0px #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .output-slot {
+      width: 64px;
+      height: 64px;
+      background: #8b8b8b;
+      border: 4px solid #373737;
+      box-shadow: inset 4px 4px 0px #373737, inset -4px -4px 0px #ffffff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .output-slot.active {
+      animation: pulse-glow 1.5s infinite alternate;
+    }
+
+    @keyframes pulse-glow {
+      0% { box-shadow: inset 4px 4px 0px #373737, inset -4px -4px 0px #ffffff, 0 0 5px #55ff55; }
+      100% { box-shadow: inset 4px 4px 0px #373737, inset -4px -4px 0px #ffffff, 0 0 20px #55ff55; }
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 14px;
+      background: #555;
+      border: 2px solid #373737;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 0.5rem;
+    }
+
+    .progress-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--mc-green);
+      transition: width 0.1s linear;
+    }
+
+    .status-text {
+      font-size: 0.58rem;
+      color: #000;
+      text-align: center;
+      font-weight: bold;
+      min-height: 18px;
+    }
+
+    /* PASO 3: COMBATE CONTRA ZOMBIE PIGMAN CON DISPARO.GIF */
+    .combat-card {
+      background: #200808;
+      border: 4px solid #ff5555;
+      box-shadow: 0 0 30px rgba(255, 85, 85, 0.4);
+      padding: 1.5rem;
+    }
+
+    .strategy-banner {
+      background: rgba(0,0,0,0.6);
+      border-left: 4px solid var(--mc-yellow);
+      padding: 0.8rem;
+      font-size: 0.58rem;
+      line-height: 1.6;
+      color: #ddd;
+      margin-bottom: 1rem;
+      width: 100%;
+    }
+
+    .battle-scene {
+      width: 100%;
+      height: 260px;
+      background: linear-gradient(180deg, #3d1a24 0%, #170910 100%);
+      border: 3px solid #550000;
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 1rem 2rem;
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .player-box {
+      width: 140px;
+      height: 190px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .player-gif {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 5px rgba(0,0,0,0.7));
+      transition: transform 0.15s ease;
+    }
+
+    .player-gif.reloading {
+      transform: rotate(-8deg) translateY(4px);
+    }
+
+    .pigman-box {
+      width: 130px;
+      height: 180px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pigman-svg {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .pigman-svg.hit {
+      animation: damage-shake 0.3s ease;
+      filter: sepia(1) saturate(10) hue-rotate(-50deg);
+    }
+
+    .pigman-svg.dead {
+      transform: rotate(90deg) translateY(60px);
+      opacity: 0;
+      transition: all 0.7s ease;
+    }
+
+    @keyframes damage-shake {
+      0% { transform: scale(1) translateX(0); }
+      20% { transform: scale(1.1) translateX(-10px); }
+      60% { transform: scale(0.9) translateX(10px); }
+      100% { transform: scale(1) translateX(0); }
+    }
+
+    .hp-container {
+      width: 100%;
+      height: 18px;
+      background: #440000;
+      border: 2px solid #ff5555;
+      position: relative;
+      margin-top: 0.5rem;
+    }
+
+    .hp-bar {
+      height: 100%;
+      width: 100%;
+      background: #ff5555;
+      transition: width 0.4s ease;
+    }
+
+    .hp-text {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      font-size: 0.55rem;
+      line-height: 16px;
+      color: #ffffff;
+      text-shadow: 1px 1px 0px #000;
+    }
+
+    .arrow-shot {
+      position: absolute;
+      left: 140px;
+      bottom: 80px;
+      width: 36px;
+      height: 6px;
+      background: #d4a359;
+      border: 1px solid #000;
+      display: none;
+      z-index: 10;
+    }
+
+    .arrow-shot.flying {
+      display: block;
+      animation: shoot-fly 0.35s linear forwards;
+    }
+
+    @keyframes shoot-fly {
+      0% { left: 140px; opacity: 1; }
+      100% { left: 380px; opacity: 0; }
+    }
+
+    .reload-bar-container {
+      width: 100%;
+      height: 14px;
+      background: #333;
+      border: 2px solid #777;
+      margin-bottom: 0.8rem;
+      display: none;
+    }
+
+    .reload-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--mc-yellow);
+    }
+
+    /* BOTONES MINECRAFT */
+    .mc-btn {
+      background: #707070;
+      color: #ffffff;
+      border: 3px solid #000;
+      box-shadow: inset -3px -3px 0px #373737, inset 3px 3px 0px #a0a0a0;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.65rem;
+      cursor: pointer;
+      text-shadow: 2px 2px 0px #000;
+      margin-top: 0.6rem;
+      width: 100%;
+      text-align: center;
+    }
+
+    .mc-btn:hover:not(:disabled) {
+      background: #82822b;
+      color: var(--mc-yellow);
+    }
+
+    .mc-btn.btn-back {
+      background: #4a3852;
+    }
+
+    .mc-btn.btn-back:hover {
+      background: #6a4f78;
+      color: #fff;
+    }
+
+    .loot-box {
+      display: none;
+      background: #332200;
+      border: 2px solid var(--gold);
+      padding: 0.8rem;
+      color: var(--gold);
+      font-size: 0.62rem;
+      text-align: center;
+      width: 100%;
+      margin-top: 0.8rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>CRAFTEO & COMBATE DE BALLESTA</h1>
+
+  <div class="main-container">
+
+    <!-- PASO 1: MESA DE CRAFTEO INICIAL -->
+    <div class="step-card block-card active" id="step1">
+      <p style="font-size:0.7rem; color:var(--mc-yellow); text-align:center;">PASO 1: MESA DE CRAFTEO</p>
+
+      <div class="block-preview-svg" onclick="goToStep(2)">
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <polygon points="50,10 90,30 50,50 10,30" fill="#a0683a" stroke="#000" stroke-width="2"/>
+          <polygon points="50,15 80,30 50,45 20,30" fill="#845028" />
+          <path d="M 30,25 L 70,25 M 35,32 L 65,32 M 40,38 L 60,38" stroke="#5a3314" stroke-width="2"/>
+          <polygon points="10,30 50,50 50,90 10,70" fill="#845028" stroke="#000" stroke-width="2"/>
+          <rect x="20" y="45" width="4" height="20" fill="#42250d"/>
+          <rect x="35" y="55" width="4" height="15" fill="#42250d"/>
+          <polygon points="50,50 90,30 90,70 50,90" fill="#663c1a" stroke="#000" stroke-width="2"/>
+          <circle cx="70" cy="60" r="5" fill="#42250d"/>
+        </svg>
+      </div>
+
+      <p style="font-size:0.55rem; color:#aaa; text-align:center; margin-bottom:1rem; line-height:1.6;">
+        Haz clic en la Mesa de Crafteo para ver los ingredientes y armar la Ballesta.
+      </p>
+
+      <button class="mc-btn" onclick="goToStep(2)">🔍 ENTRAR A LA MESA DE CRAFTEO</button>
+    </div>
+
+    <!-- PASO 2: FABRICACIÓN CON LISTA DE MATERIALES -->
+    <div class="step-card crafting-menu-card" id="step2">
+      <div class="fabricacion-header">
+        <span class="fabricacion-title">Fabricación</span>
+        <span style="font-size:0.55rem; color:#555;">Paso 2 / 3</span>
+      </div>
+
+      <div class="materials-panel">
+        <div class="materials-title">📋 MATERIALES NECESARIOS:</div>
+        <div class="materials-grid">
+          <div class="material-item">
+            <div id="icon-stick"></div>
+            <span>3x Palo</span>
+          </div>
+          <div class="material-item">
+            <div id="icon-iron"></div>
+            <span>1x Lingote de Hierro</span>
+          </div>
+          <div class="material-item">
+            <div id="icon-string"></div>
+            <span>2x Hilo</span>
+          </div>
+          <div class="material-item">
+            <div id="icon-hook"></div>
+            <span>1x Gancho de Hilo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="gui-box">
+        <div class="recipe-grid-container">
+          <div class="grid-3x3" id="craftGrid">
+            <div class="slot" id="s0"></div>
+            <div class="slot" id="s1"></div>
+            <div class="slot" id="s2"></div>
+            <div class="slot" id="s3"></div>
+            <div class="slot" id="s4"></div>
+            <div class="slot" id="s5"></div>
+            <div class="slot" id="s6"></div>
+            <div class="slot" id="s7"></div>
+            <div class="slot" id="s8"></div>
+          </div>
+
+          <div style="font-size:1.5rem; color:#373737;">➔</div>
+
+          <div class="output-slot" id="outSlot"></div>
+        </div>
+
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="craftProgress"></div>
+        </div>
+
+        <div class="status-text" id="statusText">Presiona el botón para iniciar el ensamblaje.</div>
+      </div>
+
+      <button class="mc-btn" id="btnAssembly" onclick="startAssembly()">⚡ ENSAMBLAR MATERIALES PASO A PASO</button>
+      <button class="mc-btn btn-back" onclick="goToStep(1)">⬅️ REGRESAR AL MUNDO</button>
+    </div>
+
+    <!-- PASO 3: COMBATE CON DISPARO.GIF -->
+    <div class="step-card combat-card" id="step3">
+      <div style="font-size:0.75rem; color:#ff5555; margin-bottom:0.6rem; text-align:center;">
+        PASO 3: COMBATE CONTRA ZOMBIE PIGMAN
+      </div>
+
+      <div class="strategy-banner">
+        💡 <strong>ESTRATEGIA PARA VENCERLO:</strong> Mantén la distancia y tensa la ballesta antes de cada tiro. Como tiene 100 HP, requerirá varios disparos certeros para caer.
+      </div>
+
+      <div class="battle-scene">
+        <div class="arrow-shot" id="arrowShot"></div>
+
+        <!-- GIF ANIMADO DE DISPARO -->
+        <div class="player-box">
+          <img src="disparo.gif" alt="Animación de Disparo Steve" class="player-gif" id="playerGif">
+        </div>
+
+        <!-- Zombie Pigman -->
+        <div class="pigman-box">
+          <svg class="pigman-svg" id="pigmanSvg" viewBox="0 0 16 16">
+            <rect x="4" y="1" width="8" height="8" fill="#db7b7b" />
+            <rect x="4" y="1" width="4" height="4" fill="#557a46" />
+            <rect x="5" y="4" width="2" height="2" fill="#000000" />
+            <rect x="9" y="4" width="2" height="2" fill="#ffffff" />
+            <rect x="10" y="5" width="1" height="1" fill="#000000" />
+            <rect x="6" y="6" width="4" height="2" fill="#a85555" />
+            <rect x="5" y="7" width="1" height="1" fill="#ffffff" />
+            <rect x="4" y="9" width="8" height="5" fill="#c46868" />
+            <rect x="4" y="9" width="3" height="3" fill="#3b5e2b" />
+            <rect x="2" y="9" width="2" height="5" fill="#db7b7b" />
+            <rect x="12" y="9" width="2" height="5" fill="#557a46" />
+            <rect x="13" y="6" width="1" height="7" fill="#ffff55" />
+            <rect x="12" y="11" width="3" height="1" fill="#ffaa00" />
+          </svg>
+
+          <div class="hp-container">
+            <div class="hp-bar" id="hpBar"></div>
+            <div class="hp-text" id="hpText">100 / 100 HP</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reload-bar-container" id="reloadContainer">
+        <div class="reload-bar-fill" id="reloadFill"></div>
+      </div>
+
+      <button class="mc-btn" id="btnShoot" onclick="shootCrossbow()">🏹 TENSAR Y DISPARAR BALLESTA</button>
+      <button class="mc-btn btn-back" onclick="goToStep(2)">⬅️ REGRESAR A LA MESA DE CRAFTEO</button>
+
+      <div class="loot-box" id="lootBox">
+        🎉 ¡ZOMBIE PIGMAN DERROTADO!<br>
+        🎁 Botín: <strong>1x Espada de Oro + 4x Pepitas de Oro</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* DIBUJOS SVG PIXEL ART */
+    const SVG = {
+      stick: `<svg viewBox="0 0 16 16" width="24" height="24">
+        <rect x="12" y="2" width="2" height="2" fill="#8b5a2b"/>
+        <rect x="10" y="4" width="2" height="2" fill="#8b5a2b"/>
+        <rect x="8" y="6" width="2" height="2" fill="#6d421e"/>
+        <rect x="6" y="8" width="2" height="2" fill="#6d421e"/>
+        <rect x="4" y="10" width="2" height="2" fill="#4a2d13"/>
+        <rect x="2" y="12" width="2" height="2" fill="#4a2d13"/>
+      </svg>`,
+      iron: `<svg viewBox="0 0 16 16" width="24" height="24">
+        <path d="M 3 6 L 11 3 L 14 7 L 6 10 Z" fill="#e0e0e0"/>
+        <path d="M 3 6 L 6 10 L 6 12 L 3 8 Z" fill="#9e9e9e"/>
+        <path d="M 6 10 L 14 7 L 14 9 L 6 12 Z" fill="#bdbdbd"/>
+      </svg>`,
+      string: `<svg viewBox="0 0 16 16" width="24" height="24">
+        <path d="M 3 3 Q 12 2 13 13" stroke="#ffffff" stroke-width="2" fill="none"/>
+        <circle cx="13" cy="13" r="1.5" fill="#dddddd"/>
+      </svg>`,
+      hook: `<svg viewBox="0 0 16 16" width="24" height="24">
+        <rect x="5" y="4" width="6" height="8" fill="#737373"/>
+        <rect x="7" y="6" width="2" height="2" fill="#d9d9d9"/>
+        <rect x="7" y="8" width="4" height="2" fill="#d9d9d9"/>
+        <rect x="9" y="10" width="2" height="2" fill="#d9d9d9"/>
+      </svg>`,
+      crossbow: `<svg viewBox="0 0 16 16" width="40" height="40">
+        <path d="M 2 2 L 14 14" stroke="#5c3a21" stroke-width="2"/>
+        <path d="M 3 13 L 13 3" stroke="#8c5a31" stroke-width="2"/>
+        <rect x="7" y="7" width="2" height="2" fill="#d9d9d9"/>
+        <rect x="6" y="6" width="4" height="1" fill="#ffffff"/>
+        <path d="M 2 2 Q 8 6 14 2" stroke="#ffffff" stroke-width="1" fill="none"/>
+      </svg>`
+    };
+
+    const RECIPE_STEPS = [
+      { slot: 0, item: 'stick', name: '1. Colocando Palo en Arriba-Izquierda' },
+      { slot: 1, item: 'iron', name: '2. Colocando Lingote de Hierro en Arriba-Centro' },
+      { slot: 2, item: 'stick', name: '3. Colocando Palo en Arriba-Derecha' },
+      { slot: 3, item: 'string', name: '4. Colocando Hilo en Centro-Izquierda' },
+      { slot: 4, item: 'hook', name: '5. Colocando Gancho de Hilo en el Centro' },
+      { slot: 5, item: 'string', name: '6. Colocando Hilo en Centro-Derecha' },
+      { slot: 7, item: 'stick', name: '7. Colocando Palo en Abajo-Centro' }
+    ];
+
+    document.getElementById('icon-stick').innerHTML = SVG.stick;
+    document.getElementById('icon-iron').innerHTML = SVG.iron;
+    document.getElementById('icon-string').innerHTML = SVG.string;
+    document.getElementById('icon-hook').innerHTML = SVG.hook;
+
+    let pigmanHP = 100;
+    const maxHP = 100;
+    const damagePerShot = 13;
+    let isReloading = false;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+      } else if (type === 'load') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(250, audioCtx.currentTime + 0.6);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+      } else if (type === 'shoot') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+      } else if (type === 'hit') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(40, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+      } else if (type === 'win') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(450, audioCtx.currentTime + 0.12);
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+      }
+    }
+
+    function goToStep(stepNumber) {
+      playSound('click');
+      document.querySelectorAll('.step-card').forEach(card => card.classList.remove('active'));
+      document.getElementById(`step${stepNumber}`).classList.add('active');
+
+      if (stepNumber === 3) {
+        resetCombat();
+      }
+    }
+
+    function startAssembly() {
+      const btn = document.getElementById('btnAssembly');
+      const progressFill = document.getElementById('craftProgress');
+      const outSlot = document.getElementById('outSlot');
+      const statusText = document.getElementById('statusText');
+      
+      btn.disabled = true;
+      btn.textContent = '⏳ COLOCANDO MATERIALES...';
+      progressFill.style.width = '0%';
+      outSlot.innerHTML = '';
+      outSlot.classList.remove('active');
+
+      for (let i = 0; i < 9; i++) {
+        document.getElementById(`s${i}`).innerHTML = '';
+      }
+
+      let step = 0;
+      const interval = setInterval(() => {
+        if (step < RECIPE_STEPS.length) {
+          const itemInfo = RECIPE_STEPS[step];
+          document.getElementById(`s${itemInfo.slot}`).innerHTML = SVG[itemInfo.item];
+          statusText.textContent = itemInfo.name;
+          progressFill.style.width = Math.round(((step + 1) / RECIPE_STEPS.length) * 100) + '%';
+          playSound('click');
+          step++;
+        } else {
+          clearInterval(interval);
+          outSlot.innerHTML = SVG.crossbow;
+          outSlot.classList.add('active');
+          statusText.textContent = '✨ ¡BALLESTA OBTENIDA CON ÉXITO!';
+          playSound('win');
+          btn.textContent = '✅ BALLESTA LISTA';
+
+          setTimeout(() => {
+            goToStep(3);
+            btn.disabled = false;
+            btn.textContent = '⚡ ENSAMBLAR MATERIALES PASO A PASO';
+            statusText.textContent = 'Presiona el botón para iniciar el ensamblaje.';
+          }, 1000);
+        }
+      }, 400);
+    }
+
+    function resetCombat() {
+      pigmanHP = maxHP;
+      isReloading = false;
+      const pigmanSvg = document.getElementById('pigmanSvg');
+      pigmanSvg.classList.remove('dead', 'hit');
+      document.getElementById('lootBox').style.display = 'none';
+      document.getElementById('reloadContainer').style.display = 'none';
+      const btnShoot = document.getElementById('btnShoot');
+      btnShoot.style.display = 'block';
+      btnShoot.disabled = false;
+      btnShoot.textContent = '🏹 TENSAR Y DISPARAR BALLESTA';
+      updateHPDisplay();
+    }
+
+    function shootCrossbow() {
+      if (isReloading || pigmanHP <= 0) return;
+
+      isReloading = true;
+      const btnShoot = document.getElementById('btnShoot');
+      const reloadContainer = document.getElementById('reloadContainer');
+      const reloadFill = document.getElementById('reloadFill');
+      const playerGif = document.getElementById('playerGif');
+
+      btnShoot.disabled = true;
+      btnShoot.textContent = '⏳ TENSANDO CUERDA...';
+      reloadContainer.style.display = 'block';
+      reloadFill.style.width = '0%';
+      playerGif.classList.add('reloading');
+      
+      // Reiniciar animación del GIF
+      const currentSrc = playerGif.src;
+      playerGif.src = '';
+      playerGif.src = currentSrc;
+      
+      playSound('load');
+
+      let progress = 0;
+      const reloadInterval = setInterval(() => {
+        progress += 10;
+        reloadFill.style.width = progress + '%';
+        if (progress >= 100) {
+          clearInterval(reloadInterval);
+          executeShot();
+        }
+      }, 70);
+    }
+
+    function executeShot() {
+      const playerGif = document.getElementById('playerGif');
+      const arrowShot = document.getElementById('arrowShot');
+      const reloadContainer = document.getElementById('reloadContainer');
+
+      playerGif.classList.remove('reloading');
+      reloadContainer.style.display = 'none';
+
+      arrowShot.classList.remove('flying');
+      void arrowShot.offsetWidth;
+      arrowShot.classList.add('flying');
+      playSound('shoot');
+
+      setTimeout(() => {
+        const pigmanSvg = document.getElementById('pigmanSvg');
+        pigmanSvg.classList.add('hit');
+        playSound('hit');
+
+        pigmanHP = Math.max(0, pigmanHP - damagePerShot);
+        updateHPDisplay();
+
+        setTimeout(() => {
+          pigmanSvg.classList.remove('hit');
+
+          if (pigmanHP > 0) {
+            isReloading = false;
+            const btnShoot = document.getElementById('btnShoot');
+            btnShoot.disabled = false;
+            btnShoot.textContent = '🏹 TENSAR Y DISPARAR BALLESTA';
+          } else {
+            pigmanSvg.classList.add('dead');
+            document.getElementById('lootBox').style.display = 'block';
+            document.getElementById('btnShoot').style.display = 'none';
+            playSound('win');
+          }
+        }, 300);
+
+      }, 350);
+    }
+
+    function updateHPDisplay() {
+      const hpBar = document.getElementById('hpBar');
+      const hpText = document.getElementById('hpText');
+      const pct = (pigmanHP / maxHP) * 100;
+      
+      hpBar.style.width = pct + '%';
+      hpText.textContent = `${pigmanHP} / ${maxHP} HP`;
+    }
+  </script>
+</body>
+</html>
